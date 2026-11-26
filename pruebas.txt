@@ -1,0 +1,22 @@
+OK: Rechaza cantidad negativa
+OK: M1: disponibilidad inicial 20 kg
+OK: M2: no asigna oferta sin evaluar
+OK: M2: oferta evaluada
+OK: M2: prioridad critica
+OK: M3: excluye receptor incompatible
+OK: M3: mejor receptor 100 puntos
+OK: M3: bloquea cantidad superior a oferta
+OK: M3: propuesta reserva 20 kg
+OK: M3: asignacion total
+OK: M4: bloquea entrega sin retiro
+OK: M4: bloquea retiro mayor que asignacion
+OK: M4: bloquea entrega mayor que retiro
+OK: M4: merma 10%, incidente abierto
+OK: M4: bloquea cierre con incidente abierto
+OK: M4: oferta cerrada
+OK: M5: aprovechamiento 90%
+OK: M5: umbral de alerta
+OK: M5: historial de eventos
+OK: M1/M3: propuesta expira y libera saldo
+OK: M1: oferta vencida
+TOTAL: 21 pruebas aprobadas

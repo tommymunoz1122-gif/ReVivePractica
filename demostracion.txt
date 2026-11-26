@@ -1,0 +1,57 @@
+REVIVE ALIMENTOS - VERSION DE PRACTICA
+
+1. M1 Registrar oferta | 2. M2 Evaluar | 3. M3 Asignar | 4. M4 Logistica | 5. M5 Indicadores | 6. Adelantar reloj | 7. Estado | 8. Reiniciar | 0. Salir
+Opcion: Kilos de pan: Minutos hasta limite de retiro (30-240): Oferta registrada
+
+1. M1 Registrar oferta | 2. M2 Evaluar | 3. M3 Asignar | 4. M4 Logistica | 5. M5 Indicadores | 6. Adelantar reloj | 7. Estado | 8. Reiniciar | 0. Salir
+Opcion: Empaque integro? (S/N): Etiqueta correcta? (S/N): Estado: Evaluada | Prioridad: Critica
+
+1. M1 Registrar oferta | 2. M2 Evaluar | 3. M3 Asignar | 4. M4 Logistica | 5. M5 Indicadores | 6. Adelantar reloj | 7. Estado | 8. Reiniciar | 0. Salir
+Opcion: 1. Proponer | 2. Confirmar propuesta actual | 3. Seleccionar asignacion existente: 1. Comedor Centro: 100.0 puntos, 30.0 kg capacidad
+2. Comedor Norte: 65.0 puntos, 10.0 kg capacidad
+Receptor: Kilos: Propuesta creada
+
+1. M1 Registrar oferta | 2. M2 Evaluar | 3. M3 Asignar | 4. M4 Logistica | 5. M5 Indicadores | 6. Adelantar reloj | 7. Estado | 8. Reiniciar | 0. Salir
+Opcion: 1. Proponer | 2. Confirmar propuesta actual | 3. Seleccionar asignacion existente: Confirmada
+
+1. M1 Registrar oferta | 2. M2 Evaluar | 3. M3 Asignar | 4. M4 Logistica | 5. M5 Indicadores | 6. Adelantar reloj | 7. Estado | 8. Reiniciar | 0. Salir
+Opcion: 1. Programar ahora | 2. Registrar retiro | 3. Entregar | 4. Resolver incidente | 5. Cerrar: Retiro programado
+
+1. M1 Registrar oferta | 2. M2 Evaluar | 3. M3 Asignar | 4. M4 Logistica | 5. M5 Indicadores | 6. Adelantar reloj | 7. Estado | 8. Reiniciar | 0. Salir
+Opcion: 1. Programar ahora | 2. Registrar retiro | 3. Entregar | 4. Resolver incidente | 5. Cerrar: Kilos recogidos: Retiro registrado
+
+1. M1 Registrar oferta | 2. M2 Evaluar | 3. M3 Asignar | 4. M4 Logistica | 5. M5 Indicadores | 6. Adelantar reloj | 7. Estado | 8. Reiniciar | 0. Salir
+Opcion: 1. Programar ahora | 2. Registrar retiro | 3. Entregar | 4. Resolver incidente | 5. Cerrar: Kilos entregados: Merma total: 10.0%
+Incidente abierto
+
+1. M1 Registrar oferta | 2. M2 Evaluar | 3. M3 Asignar | 4. M4 Logistica | 5. M5 Indicadores | 6. Adelantar reloj | 7. Estado | 8. Reiniciar | 0. Salir
+Opcion: 1. Programar ahora | 2. Registrar retiro | 3. Entregar | 4. Resolver incidente | 5. Cerrar: ERROR: No se puede cerrar: falta entrega o existe incidente abierto
+
+1. M1 Registrar oferta | 2. M2 Evaluar | 3. M3 Asignar | 4. M4 Logistica | 5. M5 Indicadores | 6. Adelantar reloj | 7. Estado | 8. Reiniciar | 0. Salir
+Opcion: 1. Programar ahora | 2. Registrar retiro | 3. Entregar | 4. Resolver incidente | 5. Cerrar: Resolucion: Incidente resuelto
+
+1. M1 Registrar oferta | 2. M2 Evaluar | 3. M3 Asignar | 4. M4 Logistica | 5. M5 Indicadores | 6. Adelantar reloj | 7. Estado | 8. Reiniciar | 0. Salir
+Opcion: 1. Programar ahora | 2. Registrar retiro | 3. Entregar | 4. Resolver incidente | 5. Cerrar: Cerrada con diferencia
+
+1. M1 Registrar oferta | 2. M2 Evaluar | 3. M3 Asignar | 4. M4 Logistica | 5. M5 Indicadores | 6. Adelantar reloj | 7. Estado | 8. Reiniciar | 0. Salir
+Opcion: 1. Aprovechamiento | 2. Trazabilidad | 3. Cambiar tolerancia: Aprovechamiento: 90.0%
+
+1. M1 Registrar oferta | 2. M2 Evaluar | 3. M3 Asignar | 4. M4 Logistica | 5. M5 Indicadores | 6. Adelantar reloj | 7. Estado | 8. Reiniciar | 0. Salir
+Opcion: 1. Aprovechamiento | 2. Trazabilidad | 3. Cambiar tolerancia: 960 min | Oferta registrada
+960 min | Registrada -> Evaluada
+960 min | Propuesta de 20.0 kg
+960 min | Evaluada -> Asignada total
+960 min | Asignacion confirmada: Comedor Centro
+960 min | Retiro programado
+960 min | Retiro: 19.0 kg
+960 min | Entrega: 18.0 kg
+960 min | Incidente: diferencia de cantidad
+960 min | Incidente resuelto: Dos kilos perdidos
+960 min | Asignada total -> Cerrada
+
+1. M1 Registrar oferta | 2. M2 Evaluar | 3. M3 Asignar | 4. M4 Logistica | 5. M5 Indicadores | 6. Adelantar reloj | 7. Estado | 8. Reiniciar | 0. Salir
+Opcion: Hora simulada: 16:00
+Cerrada | ofrecido 20.0 kg | comprometido 20.0 kg | disponible 0.0 kg
+
+1. M1 Registrar oferta | 2. M2 Evaluar | 3. M3 Asignar | 4. M4 Logistica | 5. M5 Indicadores | 6. Adelantar reloj | 7. Estado | 8. Reiniciar | 0. Salir
+Opcion: 
