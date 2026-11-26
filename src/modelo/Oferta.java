@@ -4,22 +4,53 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Oferta {
-    public static final String REGISTRADA = "Registrada", EVALUADA = "Evaluada", RECHAZADA = "Rechazada", VENCIDA = "Vencida", PARCIAL = "Asignada parcial", TOTAL = "Asignada total", CERRADA = "Cerrada";
+    public static final String REGISTRADA = "Registrada", EVALUADA = "Evaluada", RECHAZADA = "Rechazada", VENCIDA = "Vencida", PARCIAL = "Asignada parcial", TOTAL = "Asignada total", CERRADA = "Cerrada", CANCELADA = "Cancelada";
     private final Donante donante;
-    private final String categoria;
-    private final double cantidad;
-    private final int limite;
+    private final String zona;
+    private boolean evaluadaApta;
+    private String categoria;
+    private String unidad = "kg";
+    private double cantidad;
+    private int limite;
+    private int caducidad;
+    private final int registrada;
+    private int numero;
     private String estado = REGISTRADA;
     private final ArrayList<Asignacion> asignaciones = new ArrayList<>();
     private final ArrayList<String> historial = new ArrayList<>();
     public Oferta(Donante donante, String categoria, double cantidad, int limite, int ahora) {
-        this.donante = donante; this.categoria = categoria; this.cantidad = cantidad; this.limite = limite;
-        historial.add(ahora + " min | Oferta registrada");
+        this.donante = donante; this.zona = donante.getZona(); this.categoria = categoria; this.cantidad = cantidad; this.limite = limite;
+        this.registrada = ahora;
+        registrarEvento("Oferta registrada", ahora);
+    }
+    public String getZona() { return zona; }
+    public boolean fueEvaluadaApta() { return evaluadaApta; }
+    public static java.time.LocalDateTime fecha(int minuto) {
+        return java.time.LocalDateTime.of(2026, 10, 15, 0, 0).plusMinutes(minuto);
+    }
+    public int getNumero() { return numero; }
+    public void identificar(int numero) {
+        if (this.numero != 0 || numero <= 0) throw new IllegalStateException("Número de oferta inválido");
+        this.numero = numero;
+    }
+    public String getUnidad() { return unidad; }
+    public int getRegistrada() { return registrada; }
+    public int getCaducidad() { return caducidad; }
+    public void actualizarDatos(String categoria, String unidad, double cantidad, int limite, int caducidad) {
+        this.categoria = categoria;
+        this.unidad = unidad;
+        this.cantidad = cantidad;
+        this.limite = limite;
+        this.caducidad = caducidad;
     }
     public Donante getDonante() { return donante; }
     public String getCategoria() { return categoria; }
     public double getCantidad() { return cantidad; }
     public int getLimite() { return limite; }
+    public boolean estaActiva() {
+        return estado.equals(REGISTRADA) || estado.equals(EVALUADA)
+                || estado.equals(PARCIAL) || estado.equals(TOTAL);
+    }
     public String getEstado() { return estado; }
     public List<Asignacion> getAsignaciones() { return List.copyOf(asignaciones); }
     public List<String> getHistorial() { return List.copyOf(historial); }
@@ -31,7 +62,20 @@ public class Oferta {
     public double calcularDisponible() { return Math.max(0, cantidad - calcularComprometido()); }
     public void agregarAsignacion(Asignacion a) { asignaciones.add(a); }
     public void cambiarEstado(String nuevo, int ahora) {
-        if (!estado.equals(nuevo)) { historial.add(ahora + " min | " + estado + " -> " + nuevo); estado = nuevo; }
+        cambiarEstado(nuevo, ahora, "Sistema ReVive");
     }
-    public void registrarEvento(String detalle, int ahora) { historial.add(ahora + " min | " + detalle); }
+    public void cambiarEstado(String nuevo, int ahora, String responsable) {
+        if (!estado.equals(nuevo)) {
+            registrarEvento(estado + " -> " + nuevo, ahora, responsable);
+            estado = nuevo;
+            if (nuevo.equals(EVALUADA)) evaluadaApta = true;
+        }
+    }
+    public void registrarEvento(String detalle, int ahora) {
+        registrarEvento(detalle, ahora, "Coordinador");
+    }
+    public void registrarEvento(String detalle, int ahora, String responsable) {
+        historial.add(fecha(ahora).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/uuuu HH:mm"))
+                + " | " + responsable + " | " + detalle);
+    }
 }
