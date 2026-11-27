@@ -63,7 +63,7 @@ public class GestorOfertas {
         boolean confirmada = false;
         for (Asignacion a : o.getAsignaciones()) if (a.getEstado().equals("Confirmada") || a.getEstado().startsWith("Cerrada")) confirmada = true;
         if (ahora >= o.getLimite() && !confirmada && o.estaActiva()) {
-            o.cambiarEstado(Oferta.VENCIDA, ahora);
+            o.cambiarEstado(Oferta.VENCIDA, ahora, "Sistema ReVive");
         }
         cerrarSiTerminada(o, ahora);
     }

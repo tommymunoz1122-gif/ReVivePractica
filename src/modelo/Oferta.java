@@ -9,6 +9,8 @@ public class Oferta {
     private final String zona;
     private boolean evaluadaApta;
     private String categoria;
+    private String producto;
+    private String operador = "Coordinador demo";
     private String unidad = "kg";
     private double cantidad;
     private int limite;
@@ -21,7 +23,7 @@ public class Oferta {
     public Oferta(Donante donante, String categoria, double cantidad, int limite, int ahora) {
         this.donante = donante; this.zona = donante.getZona(); this.categoria = categoria; this.cantidad = cantidad; this.limite = limite;
         this.registrada = ahora;
-        registrarEvento("Oferta registrada", ahora);
+        this.producto = categoria;
     }
     public String getZona() { return zona; }
     public boolean fueEvaluadaApta() { return evaluadaApta; }
@@ -32,6 +34,18 @@ public class Oferta {
     public void identificar(int numero) {
         if (this.numero != 0 || numero <= 0) throw new IllegalStateException("Número de oferta inválido");
         this.numero = numero;
+    }
+    public String getProducto() { return producto; }
+    public void nombrarProducto(String nombre) {
+        if (nombre == null || nombre.isBlank()) throw new IllegalArgumentException("El producto es obligatorio");
+        producto = nombre.strip();
+    }
+    public void identificarOperador(String nombre) { operador = nombre; }
+    public double recogido() {
+        return asignaciones.stream().filter(Asignacion::isRetiroCompleto).mapToDouble(Asignacion::getRecogida).sum();
+    }
+    public double entregado() {
+        return asignaciones.stream().filter(Asignacion::isEntregaRegistrada).mapToDouble(Asignacion::getEntregada).sum();
     }
     public String getUnidad() { return unidad; }
     public int getRegistrada() { return registrada; }
@@ -62,7 +76,7 @@ public class Oferta {
     public double calcularDisponible() { return Math.max(0, cantidad - calcularComprometido()); }
     public void agregarAsignacion(Asignacion a) { asignaciones.add(a); }
     public void cambiarEstado(String nuevo, int ahora) {
-        cambiarEstado(nuevo, ahora, "Sistema ReVive");
+        cambiarEstado(nuevo, ahora, operador);
     }
     public void cambiarEstado(String nuevo, int ahora, String responsable) {
         if (!estado.equals(nuevo)) {
@@ -72,7 +86,7 @@ public class Oferta {
         }
     }
     public void registrarEvento(String detalle, int ahora) {
-        registrarEvento(detalle, ahora, "Coordinador");
+        registrarEvento(detalle, ahora, operador);
     }
     public void registrarEvento(String detalle, int ahora, String responsable) {
         historial.add(fecha(ahora).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/uuuu HH:mm"))

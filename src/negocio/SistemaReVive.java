@@ -17,7 +17,10 @@ public class SistemaReVive {
     private Oferta oferta;
     private final List<Oferta> registroOfertas = new ArrayList<>();
     private Donante donante;
+    private final java.util.Map<String, String> usuarios = new java.util.LinkedHashMap<>();
+    private String usuario = "demo";
     public SistemaReVive() {
+        usuarios.put("demo", "Coordinador demo");
         try {
             responsables.guardar("1710034065", "Evaluador demo", GestorResponsables.Funcion.EVALUADOR, true, false);
             responsables.guardar("1710034073", "Retiro demo", GestorResponsables.Funcion.RETIRO, true, false);
@@ -52,6 +55,25 @@ public class SistemaReVive {
         parametros.cambiarExpiracion(minutos);
         registroOfertas.forEach(o -> ofertas.actualizarTiempo(o, ahora, minutos));
     }
+    public String getUsuario() { return usuarios.get(usuario); }
+    public List<String> listarUsuarios() {
+        return usuarios.entrySet().stream().map(e -> e.getKey() + " | " + e.getValue()).toList();
+    }
+    public void registrarUsuario(String identificador, String nombre) throws ReglaNegocioException {
+        if (!identificador.matches("[a-zA-Z0-9_.-]+") || nombre.isBlank()) {
+            throw new ReglaNegocioException("Ingrese un identificador sin espacios y un nombre");
+        }
+        if (usuarios.putIfAbsent(identificador.toLowerCase(java.util.Locale.ROOT), nombre.strip()) != null) {
+            throw new ReglaNegocioException("El usuario ya existe");
+        }
+    }
+    public void seleccionarUsuario(String identificador) throws ReglaNegocioException {
+        String clave = identificador.toLowerCase(java.util.Locale.ROOT);
+        if (!usuarios.containsKey(clave)) throw new ReglaNegocioException("Usuario no encontrado");
+        usuario = clave;
+        registroOfertas.forEach(o -> o.identificarOperador(getUsuario()));
+    }
+    public Donante getDonanteSeleccionado() { return donante; }
     public int getAhora() { return ahora; }
     public Oferta getOferta() { return oferta; }
     public List<Receptor> getReceptores() { return receptores.listar(); }
@@ -60,11 +82,18 @@ public class SistemaReVive {
     }
     public void registrar(String categoria, String unidad, double cantidad, int minutos, int venceEn)
             throws ReglaNegocioException {
+        registrar(categoria, categoria, unidad, cantidad, minutos, venceEn);
+    }
+    public void registrar(String producto, String categoria, String unidad, double cantidad, int minutos, int venceEn)
+            throws ReglaNegocioException {
         Oferta nueva = ofertas.registrar(donante,
                 parametros.verificar(GestorParametros.Catalogo.CATEGORIA, categoria),
                 parametros.verificar(GestorParametros.Catalogo.UNIDAD, unidad), cantidad,
-                ahora, ahora + minutos, ahora + venceEn);
+                ahora, Math.addExact(ahora, minutos), Math.addExact(ahora, venceEn));
+        nueva.nombrarProducto(producto);
+        nueva.identificarOperador(getUsuario());
         nueva.identificar(registroOfertas.size() + 1);
+        nueva.registrarEvento("Oferta registrada: " + nueva.getProducto(), ahora);
         registroOfertas.add(nueva);
         oferta = nueva;
     }
