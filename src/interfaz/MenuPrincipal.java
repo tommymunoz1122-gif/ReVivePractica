@@ -6,47 +6,61 @@ import java.util.List;
 
 public class MenuPrincipal {
     private static final Scanner sc = new Scanner(System.in);
-    private static SistemaReVive sistema = new SistemaReVive();
+    private static final SistemaReVive sistema = new SistemaReVive();
     private static Asignacion actual;
     public static void main(String[] args) {
-        System.out.println("REVIVE ALIMENTOS - VERSION DE PRACTICA");
+        System.out.println("REVIVE ALIMENTOS | Gestión de donaciones");
         while (true) {
-            System.out.println("\n1. M1 Registrar oferta | 2. M2 Evaluar | 3. M3 Asignar | 4. M4 Logistica | 5. M5 Indicadores | 6. Adelantar reloj | 7. Estado | 8. Reiniciar | 9. Donantes y zonas | 10. Gestionar ofertas | 11. Responsables y evaluación | 12. Receptores | 13. Operaciones de logística | 14. Parámetros y reportes | 15. Usuarios | 16. Totales | 17. Demo rápida de pan | 0. Salir");
+            System.out.println("""
+
+                    M1 · Donantes, zonas y ofertas
+                     1. Registrar donante
+                     2. Consultar, actualizar o desactivar donantes
+                     3. Gestionar zonas y adyacencias
+                     4. Gestionar ofertas
+                     5. Consultar estado y caducidad
+                     6. Adelantar reloj
+
+                    M2 · Evaluación y prioridad
+                     7. Responsables, evaluación y prioridad
+                    M3 · Receptores y asignaciones
+                     8. Gestionar receptores
+                     9. Gestionar asignaciones
+                    M4 · Logística
+                    10. Retiros, entregas e incidentes
+                    M5 · Parámetros, indicadores y trazabilidad
+                    11. Parámetros, reportes y trazabilidad
+                    12. Aprovechamiento de una oferta
+                    13. Totales por unidad
+
+                    14. Usuarios
+                     0. Salir""");
             try {
-                int op = entero("Opcion: ");
+                int op = entero("Opción: ");
                 if (op == 0) break;
                 switch (op) {
-                    case 1: capturarOferta(false); break;
-                    case 17:
-                        sistema.registrar(numero("Kilos de pan: "), entero("Minutos hasta limite de retiro (30-240): "));
-                        actual = null;
-                        System.out.println("Oferta registrada. Número: " + oferta().getNumero());
-                        break;
-                    case 2:
-                        Oferta seleccionada = oferta();
-                        var evaluador = sistema.responsables.verificar("1710034065", GestorResponsables.Funcion.EVALUADOR);
-                        boolean empaque = si("Empaque integro?");
-                        boolean etiqueta = si("Etiqueta correcta?");
-                        boolean temperatura = !sistema.evaluacion.esPerecible(seleccionada) || si("Temperatura adecuada?");
-                        sistema.evaluacion.evaluar(seleccionada, evaluador, empaque, etiqueta, temperatura, sistema.getAhora());
-                        System.out.println("Estado: " + seleccionada.getEstado()
-                                + " | Prioridad: " + sistema.evaluacion.prioridad(seleccionada, sistema.getAhora()));
-                        break;
-                    case 3: asignar(); break;
-                    case 4: logistica(); break;
-                    case 5: indicadores(); break;
-                    case 6: sistema.avanzar(entero("Minutos a adelantar: ")); System.out.println("Reloj actualizado"); break;
-                    case 7: estado(); break;
-                    case 8: sistema = new SistemaReVive(); actual = null; System.out.println("Reiniciado"); break;
-                    case 9: donantesYZonas(); break;
-                    case 10: gestionarOfertas(); break;
-                    case 11: gestionarEvaluacion(); break;
-                    case 12: gestionarReceptores(); break;
-                    case 13: gestionarLogistica(); break;
-                    case 14: parametrosYReportes(); break;
-                    case 15: usuarios(); break;
-                    case 16: totales(); break;
-                    default: System.out.println("Opcion invalida");
+                    case 1 -> registrarDonante();
+                    case 2 -> gestionarDonantes();
+                    case 3 -> gestionarZonas();
+                    case 4 -> gestionarOfertas();
+                    case 5 -> estado();
+                    case 6 -> {
+                        sistema.avanzar(entero("Minutos a adelantar (entero de 1 a 1440): ", 1, 1440));
+                        System.out.println("Reloj actualizado");
+                    }
+                    case 7 -> gestionarEvaluacion();
+                    case 8 -> gestionarReceptores();
+                    case 9 -> asignar();
+                    case 10 -> gestionarLogistica();
+                    case 11 -> parametrosYReportes();
+                    case 12 -> {
+                        double aprovechamiento = sistema.indicadores.aprovechamiento(oferta());
+                        System.out.printf("Aprovechamiento: %.1f%%%n", aprovechamiento);
+                        if (sistema.indicadores.alerta(aprovechamiento)) System.out.println("ALERTA: menor a 70%");
+                    }
+                    case 13 -> totales();
+                    case 14 -> usuarios();
+                    default -> System.out.println("Opción inválida");
                 }
             } catch (java.util.NoSuchElementException e) { break; } catch (ReglaNegocioException | IllegalArgumentException | ArithmeticException e) { System.out.println("ERROR: " + e.getMessage()); }
         }
@@ -54,9 +68,61 @@ public class MenuPrincipal {
     private static Oferta oferta() throws ReglaNegocioException { if (sistema.getOferta()==null) throw new ReglaNegocioException("Registre una oferta primero"); return sistema.getOferta(); }
     private static Asignacion actual() throws ReglaNegocioException { if (actual==null) throw new ReglaNegocioException("Seleccione una asignacion primero"); return actual; }
     private static String leer(String texto) { System.out.print(texto); return sc.nextLine().trim(); }
-    private static int entero(String texto) { return Integer.parseInt(leer(texto)); }
-    private static double numero(String texto) { return Double.parseDouble(leer(texto)); }
-    private static boolean si(String texto) { String s=leer(texto+" (S/N): "); if (!s.equalsIgnoreCase("S") && !s.equalsIgnoreCase("N")) throw new IllegalArgumentException("Use S o N"); return s.equalsIgnoreCase("S"); }
+    private static String leerIdentificador(String etiqueta, int digitos, boolean opcional) {
+        while (true) {
+            String valor = leer(etiqueta + " (" + digitos + " dígitos, solo números): ");
+            if ((opcional && valor.isEmpty()) || valor.matches("[0-9]{" + digitos + "}")) return valor;
+            System.out.println("Ingresa exactamente " + digitos + " dígitos, sin espacios ni guiones.");
+        }
+    }
+
+    private static String obligatorio(String etiqueta) {
+        while (true) {
+            String valor = leer(etiqueta + " (obligatorio): ");
+            if (!valor.isBlank()) return valor;
+            System.out.println("Escribe un valor para continuar.");
+        }
+    }
+
+    private static int entero(String texto) {
+        return entero(texto, Integer.MIN_VALUE, Integer.MAX_VALUE);
+    }
+
+    private static int entero(String texto, int minimo, int maximo) {
+        while (true) {
+            try {
+                int valor = Integer.parseInt(leer(texto));
+                if (valor >= minimo && valor <= maximo) return valor;
+                if (valor < minimo) System.out.printf("El mínimo permitido es %d.%n", minimo);
+                else System.out.printf("El máximo permitido es %d.%n", maximo);
+            } catch (NumberFormatException error) {
+                System.out.println("Ingresa un número entero, sin decimales.");
+            }
+        }
+    }
+
+    private static double numero(String texto, double minimo, double maximo, boolean permiteMinimo) {
+        while (true) {
+            try {
+                double valor = Double.parseDouble(leer(texto).replace(',', '.'));
+                if (Double.isFinite(valor) && (permiteMinimo ? valor >= minimo : valor > minimo)
+                        && valor <= maximo) return valor;
+                System.out.println("Ingresa una cantidad dentro del rango indicado.");
+            } catch (NumberFormatException error) {
+                System.out.println("Ingresa solo la cantidad. Puedes usar punto o coma decimal.");
+            }
+        }
+    }
+
+    private static boolean si(String texto) {
+        while (true) {
+            String respuesta = leer(texto + " (S = sí / N = no): ");
+            if (respuesta.equalsIgnoreCase("S")) return true;
+            if (respuesta.equalsIgnoreCase("N")) return false;
+            System.out.println("Responde S o N.");
+        }
+    }
+
     private static void parametrosYReportes() throws ReglaNegocioException {
         System.out.println("1. Ver catálogos y parámetros | 2. Agregar categoría o unidad | 3. Cambiar umbrales");
         System.out.println("4. Cambiar pesos | 5. Cambiar tolerancia | 6. Cambiar expiración | 7. Historial");
@@ -70,15 +136,18 @@ public class MenuPrincipal {
                 System.out.println("Tolerancia: " + parametros.getTolerancia() + "% | Expiración: " + parametros.getExpiracion() + " min");
             }
             case 2 -> {
-                int catalogo = entero("1. Categoría | 2. Unidad: ");
+                int catalogo = entero("1. Categoría | 2. Unidad: ", 1, 2);
                 if (catalogo < 1 || catalogo > 2) throw new ReglaNegocioException("Catálogo inválido");
-                parametros.agregar(GestorParametros.Catalogo.values()[catalogo - 1], leer("Nombre: "));
+                parametros.agregar(GestorParametros.Catalogo.values()[catalogo - 1], obligatorio("Nombre"));
                 System.out.println("Elemento registrado");
             }
             case 3 -> parametros.cambiarUmbrales(entero("Límite crítica (min): "), entero("Límite alta (min): "), entero("Límite media (min): "));
-            case 4 -> parametros.cambiarPesos(entero("Zona: "), entero("Capacidad: "), entero("Horario: "), entero("Historial: "));
-            case 5 -> parametros.cambiarTolerancia(numero("Tolerancia (%): "));
-            case 6 -> sistema.cambiarExpiracion(entero("Expiración (min): "));
+            case 4 -> {
+                System.out.println("Pesos (enteros no negativos que sumen 100)");
+                parametros.cambiarPesos(entero("Puntos de zona: ", 0, 100), entero("Puntos de capacidad: ", 0, 100), entero("Puntos de horario: ", 0, 100), entero("Puntos de historial: ", 0, 100));
+            }
+            case 5 -> parametros.cambiarTolerancia(numero("Tolerancia (porcentaje de 0 a 100): ", 0, 100, true));
+            case 6 -> sistema.cambiarExpiracion(entero("Expiración de propuestas (minutos enteros, mínimo 1): ", 1, Integer.MAX_VALUE));
             case 7 -> parametros.historial().forEach(System.out::println);
             case 8 -> {
                 int desde = leerFecha("Fecha inicial (dd/MM/aaaa): ");
@@ -112,14 +181,16 @@ public class MenuPrincipal {
         return Double.isNaN(valor) ? "No aplica" : String.format("%.1f%s", valor, unidad);
     }
 
-    private static int leerFecha(String mensaje) throws ReglaNegocioException {
-        try {
-            var formato = java.time.format.DateTimeFormatter.ofPattern("dd/MM/uuuu")
-                    .withResolverStyle(java.time.format.ResolverStyle.STRICT);
-            var fecha = java.time.LocalDate.parse(leer(mensaje), formato);
-            return Math.toIntExact(java.time.temporal.ChronoUnit.MINUTES.between(Oferta.fecha(0), fecha.atStartOfDay()));
-        } catch (java.time.DateTimeException | ArithmeticException error) {
-            throw new ReglaNegocioException("Fecha inválida");
+    private static int leerFecha(String mensaje) {
+        var formato = java.time.format.DateTimeFormatter.ofPattern("dd/MM/uuuu")
+                .withResolverStyle(java.time.format.ResolverStyle.STRICT);
+        while (true) {
+            try {
+                var fecha = java.time.LocalDate.parse(leer(mensaje), formato);
+                return Math.toIntExact(java.time.temporal.ChronoUnit.MINUTES.between(Oferta.fecha(0), fecha.atStartOfDay()));
+            } catch (java.time.DateTimeException | ArithmeticException error) {
+                System.out.println("Ingresa una fecha válida en formato dd/MM/aaaa, por ejemplo 15/10/2026.");
+            }
         }
     }
 
@@ -131,20 +202,22 @@ public class MenuPrincipal {
         System.out.println("4. Abrir incidente | 5. Listar incidentes | 6. Resolver incidente | 7. Cerrar y ver mermas");
         switch (entero("Opción: ")) {
             case 1 -> {
-                var responsable = sistema.responsables.verificar(leer("Cédula para el retiro: "), GestorResponsables.Funcion.RETIRO);
-                int demora = entero("Minutos desde ahora para el retiro: ");
+                var responsable = sistema.responsables.verificar(leerIdentificador("Cédula del responsable del retiro", 10, false), GestorResponsables.Funcion.RETIRO);
+                int maximo = oferta.getLimite() - ahora;
+                if (maximo < 0) throw new ReglaNegocioException("El plazo de retiro venció");
+                int demora = entero("Minutos hasta el retiro (de 0 a " + maximo + "): ", 0, maximo);
                 sistema.logistica.programar(oferta, asignacion, ahora + demora, ahora, responsable.cedula());
                 System.out.println("Retiro programado");
             }
             case 2 -> {
-                sistema.logistica.retirar(oferta, asignacion, numero("Cantidad recogida: "), ahora);
+                sistema.logistica.retirar(oferta, asignacion, numero("Cantidad recogida (" + oferta.getUnidad() + ", de 0 a " + asignacion.getCantidad() + "): ", 0, asignacion.getCantidad(), true), ahora);
                 System.out.println("Retiro completado");
             }
             case 3 -> {
-                var responsable = sistema.responsables.verificar(leer("Cédula para la entrega: "), GestorResponsables.Funcion.ENTREGA);
+                var responsable = sistema.responsables.verificar(leerIdentificador("Cédula del responsable de la entrega", 10, false), GestorResponsables.Funcion.ENTREGA);
                 boolean acepta = si("¿El receptor aceptó la entrega?");
-                double cantidad = acepta ? numero("Cantidad entregada: ") : 0;
-                String rechazo = acepta ? "" : leer("Motivo del rechazo: ");
+                double cantidad = acepta ? numero("Cantidad entregada (" + oferta.getUnidad() + ", de 0 a " + asignacion.getRecogida() + "): ", 0, asignacion.getRecogida(), true) : 0;
+                String rechazo = acepta ? "" : obligatorio("Motivo del rechazo");
                 if (!acepta && rechazo.isBlank()) throw new ReglaNegocioException("Motivo obligatorio");
                 sistema.logistica.entregar(oferta, asignacion, cantidad, rechazo, responsable.cedula(),
                         ahora, sistema.parametros.getTolerancia());
@@ -155,7 +228,7 @@ public class MenuPrincipal {
                 for (int i = 0; i < tipos.length; i++) System.out.println((i + 1) + ". " + tipos[i]);
                 int tipo = entero("Tipo: ");
                 if (tipo < 1 || tipo > tipos.length) throw new ReglaNegocioException("Tipo inválido");
-                sistema.logistica.registrarIncidente(oferta, asignacion, tipos[tipo - 1], leer("Descripción: "), ahora);
+                sistema.logistica.registrarIncidente(oferta, asignacion, tipos[tipo - 1], obligatorio("Descripción"), ahora);
                 System.out.println("Incidente abierto");
             }
             case 5 -> {
@@ -167,7 +240,7 @@ public class MenuPrincipal {
                 }
             }
             case 6 -> {
-                sistema.logistica.resolver(oferta, asignacion, entero("Número del incidente: "), leer("Resolución: "), ahora);
+                sistema.logistica.resolver(oferta, asignacion, entero("Número del incidente: "), obligatorio("Resolución"), ahora);
                 System.out.println("Incidente cerrado");
             }
             case 7 -> {
@@ -197,16 +270,16 @@ public class MenuPrincipal {
             receptor.activar(si("¿Activo?"));
         } else if (accion == 1 || accion == 3) {
             int id = accion == 3 ? entero("Número de receptor: ") : 0;
-            String nombre = leer("Nombre: ");
-            String contacto = leer("Contacto: ");
-            String zona = leer("Zona: ");
-            double capacidad = numero("Capacidad diaria en kg: ");
-            var categorias = new java.util.LinkedHashSet<>(List.of(leer("Categorías separadas por coma: ").split(",", -1)));
-            int total = entero("Número de franjas: ");
+            String nombre = obligatorio("Nombre");
+            String contacto = obligatorio("Contacto");
+            String zona = leer("Zona (usa una zona registrada): ");
+            double capacidad = numero("Capacidad diaria (kg, mayor que 0): ", 0, Double.MAX_VALUE, false);
+            var categorias = new java.util.LinkedHashSet<>(List.of(obligatorio("Categorías aceptadas, separadas por coma").split(",", -1)));
+            int total = entero("Número de franjas (mínimo 1, sin horarios que se crucen): ", 1, 1440);
             if (total <= 0 || total > 1440) throw new ReglaNegocioException("Número de franjas inválido");
             var franjas = new java.util.ArrayList<Receptor.Franja>();
             for (int i = 0; i < total; i++) {
-                franjas.add(new Receptor.Franja(leerHora("Inicio (HH:mm): "), leerHora("Fin (HH:mm): ")));
+                franjas.add(new Receptor.Franja(leerHora("Inicio (HH:mm, formato de 24 horas): "), leerHora("Fin (HH:mm, posterior al inicio; 24:00 para medianoche): ")));
             }
             if (accion == 1) {
                 System.out.println("Receptor registrado. Número: "
@@ -221,12 +294,14 @@ public class MenuPrincipal {
     }
 
     private static int leerHora(String pregunta) throws ReglaNegocioException {
-        String hora = leer(pregunta);
-        if (hora.equals("24:00")) return 1440;
-        if (!hora.matches("(?:[01][0-9]|2[0-3]):[0-5][0-9]")) {
-            throw new ReglaNegocioException("Hora inválida");
+        while (true) {
+            String hora = leer(pregunta);
+            if (hora.equals("24:00")) return 1440;
+            if (hora.matches("(?:[01][0-9]|2[0-3]):[0-5][0-9]")) {
+                return Integer.parseInt(hora.substring(0, 2)) * 60 + Integer.parseInt(hora.substring(3));
+            }
+            System.out.println("Ingresa la hora en formato HH:mm, por ejemplo 16:30.");
         }
-        return Integer.parseInt(hora.substring(0, 2)) * 60 + Integer.parseInt(hora.substring(3));
     }
 
     private static void gestionarEvaluacion() throws ReglaNegocioException {
@@ -235,25 +310,16 @@ public class MenuPrincipal {
         int op = entero("Opción: ");
         switch (op) {
             case 1, 2 -> {
-                String cedula = leer("Cédula: ");
-                String nombre = leer("Nombre: ");
-                int funcion = entero("1. Evaluador | 2. Retiro | 3. Entrega: ");
+                String cedula = leerIdentificador("Cédula ecuatoriana con dígito verificador válido", 10, false);
+                String nombre = obligatorio("Nombre");
+                int funcion = entero("1. Evaluador | 2. Retiro | 3. Entrega: ", 1, 3);
                 if (funcion < 1 || funcion > 3) throw new ReglaNegocioException("Función inválida");
                 sistema.responsables.guardar(cedula, nombre, GestorResponsables.Funcion.values()[funcion - 1],
                         si("¿Disponible?"), op == 2);
                 System.out.println("Responsable guardado");
             }
             case 3 -> sistema.responsables.listar().forEach(System.out::println);
-            case 4 -> {
-                Oferta oferta = oferta();
-                var evaluador = sistema.responsables.verificar(leer("Cédula del evaluador: "),
-                        GestorResponsables.Funcion.EVALUADOR);
-                boolean empaque = si("¿Empaque íntegro?");
-                boolean etiqueta = si("¿Etiqueta con caducidad?");
-                boolean temperatura = !sistema.evaluacion.esPerecible(oferta) || si("¿Temperatura adecuada?");
-                sistema.evaluacion.evaluar(oferta, evaluador, empaque, etiqueta, temperatura, sistema.getAhora());
-                System.out.println("Estado: " + oferta.getEstado());
-            }
+            case 4 -> evaluarOferta();
             case 5 -> {
                 int ahora = sistema.getAhora();
                 for (Oferta o : sistema.evaluacion.ordenadas(sistema.listarOfertas(), ahora)) {
@@ -265,6 +331,8 @@ public class MenuPrincipal {
                 Oferta oferta = oferta();
                 if (sistema.evaluacion.asignable(oferta, sistema.getAhora())) {
                     System.out.println("Oferta asignable");
+                } else if (sistema.getAhora() >= oferta.getCaducidad()) {
+                    System.out.println("El alimento ha caducado");
                 } else if (sistema.getAhora() >= oferta.getLimite()) {
                     System.out.println("Tiempo de retiro agotado");
                 } else if (oferta.getEstado().equals(Oferta.REGISTRADA)) {
@@ -280,10 +348,10 @@ public class MenuPrincipal {
     private static void usuarios() throws ReglaNegocioException {
         System.out.println("Usuario activo: " + sistema.getUsuario());
         switch (entero("1. Registrar usuario | 2. Listar | 3. Cambiar usuario: ")) {
-            case 1 -> sistema.registrarUsuario(leer("Identificador: "), leer("Nombre: "));
+            case 1 -> sistema.registrarUsuario(leer("Identificador (sin espacios, letras, números, punto, guion o guion bajo): "), obligatorio("Nombre"));
             case 2 -> sistema.listarUsuarios().forEach(System.out::println);
             case 3 -> {
-                sistema.seleccionarUsuario(leer("Identificador: "));
+                sistema.seleccionarUsuario(leer("Identificador (sin espacios, letras, números, punto, guion o guion bajo): "));
                 System.out.println("Usuario activo: " + sistema.getUsuario());
             }
             default -> throw new ReglaNegocioException("Opción inválida");
@@ -292,20 +360,29 @@ public class MenuPrincipal {
 
     private static void capturarOferta(boolean editar) throws ReglaNegocioException {
         Oferta existente = editar ? oferta() : null;
-        String producto = leer("¿Qué alimento vas a ofertar? ");
+        String producto = obligatorio("¿Qué alimento vas a ofertar?");
         if (producto.isBlank()) throw new ReglaNegocioException("El producto es obligatorio");
         if (!editar) {
-            String ruc = leer("RUC del donante (Enter para " + sistema.getDonanteSeleccionado().getNombre() + "): ");
+            String ruc = leerIdentificador("RUC del donante (Enter para " + sistema.getDonanteSeleccionado().getNombre() + ")", 13, true);
             if (!ruc.isEmpty()) sistema.seleccionarDonante(ruc);
         }
         System.out.println("Categorías disponibles: " + sistema.parametros.listar(GestorParametros.Catalogo.CATEGORIA));
-        String categoria = sistema.parametros.verificar(GestorParametros.Catalogo.CATEGORIA, leer("Categoría: "));
+        String categoria = leer("Categoría (Enter para usar el nombre del alimento): ");
+        if (categoria.isEmpty()) categoria = producto;
+        var catalogo = GestorParametros.Catalogo.CATEGORIA;
+        boolean categoriaNueva = sistema.parametros.listar(catalogo).stream().noneMatch(categoria::equalsIgnoreCase);
+        if (categoriaNueva && !si("¿Agregar la categoría " + categoria + " al catálogo?")) {
+            throw new ReglaNegocioException("Elija una categoría del catálogo");
+        }
         System.out.println("Unidades disponibles: " + sistema.parametros.listar(GestorParametros.Catalogo.UNIDAD));
         String unidad = sistema.parametros.verificar(GestorParametros.Catalogo.UNIDAD, leer("Unidad: "));
-        double cantidad = numero("Cantidad: ");
-        int retiro = entero("Minutos hasta el límite de retiro: ");
-        int caducidad = entero("Minutos de vida útil restante hasta caducar: ");
+        double cantidad = numero("Cantidad (mayor que 0, acepta punto o coma decimal): ", 0, Double.MAX_VALUE, false);
         int ahora = sistema.getAhora();
+        int minimo = editar ? Math.max(1, 30 - (ahora - existente.getRegistrada())) : 30;
+        int maximo = Integer.MAX_VALUE - ahora;
+        int retiro = entero("Minutos hasta el límite de retiro (desde ahora, mínimo " + minimo + "): ", minimo, maximo);
+        int caducidad = entero("Minutos hasta caducar (mínimo " + retiro + "): ", retiro, maximo);
+        if (categoriaNueva) sistema.parametros.agregar(catalogo, categoria);
         if (editar) {
             sistema.ofertas.editar(existente, categoria, unidad, cantidad, ahora,
                     Math.addExact(ahora, retiro), Math.addExact(ahora, caducidad));
@@ -340,8 +417,16 @@ public class MenuPrincipal {
         var formato = java.time.format.DateTimeFormatter.ofPattern("dd/MM/uuuu HH:mm");
         System.out.printf("#%d | %s (%s) | %s | %s%n", o.getNumero(), o.getProducto(), o.getCategoria(),
                 o.getEstado(), o.getDonante().getNombre());
-        System.out.printf("Ofrecido %.2f | comprometido %.2f | saldo %.2f | recogido %.2f | entregado %.2f %s%n",
-                o.getCantidad(), o.calcularComprometido(), o.calcularDisponible(), o.recogido(), o.entregado(), o.getUnidad());
+        double propuesto = o.getAsignaciones().stream().filter(a -> a.getEstado().equals("Propuesta"))
+                .mapToDouble(Asignacion::getCantidad).sum();
+        double confirmado = o.calcularComprometido() - propuesto;
+        double disponible = o.estaActiva() && ahora < o.getLimite() ? o.calcularDisponible() : 0;
+        System.out.printf("Cantidades en %s | Ofrecido %.2f | Propuesto %.2f | Asignado %.2f | Disponible %.2f%n",
+                o.getUnidad(), o.getCantidad(), propuesto, confirmado, disponible);
+        System.out.printf("Recogido %.2f | Entregado %.2f | Por entregar (asignaciones abiertas) %.2f%n",
+                o.recogido(), o.entregado(), o.getAsignaciones().stream()
+                        .filter(a -> a.getEstado().equals("Confirmada") && !a.isEntregaRegistrada())
+                        .mapToDouble(Asignacion::getCantidad).sum());
         System.out.printf("Límite de retiro: %s (%s) | Caducidad: %s (%s)%n",
                 Oferta.fecha(o.getLimite()).format(formato), restante(o.getLimite() - ahora, "plazo agotado"),
                 Oferta.fecha(o.getCaducidad()).format(formato), restante(o.getCaducidad() - ahora, "caducado"));
@@ -353,8 +438,15 @@ public class MenuPrincipal {
         return (minutos / 1440) + " d " + (minutos / 60 % 24) + " h " + (minutos % 60) + " min";
     }
 
+    private static void listarOfertasBreve() {
+        for (Oferta o : sistema.listarOfertas()) {
+            System.out.printf("#%d | %s | %s | %.2f %s%n",
+                    o.getNumero(), o.getProducto(), o.getEstado(), o.getCantidad(), o.getUnidad());
+        }
+    }
+
     private static void gestionarOfertas() throws ReglaNegocioException {
-        System.out.println("1. Registrar | 2. Listar | 3. Seleccionar | 4. Editar | 5. Cancelar");
+        System.out.println("1. Registrar | 2. Listar | 3. Seleccionar | 4. Editar | 5. Cancelar | 6. Registrar varios alimentos");
         int accion = entero("Opción: ");
         if (accion == 1 || accion == 4) {
             capturarOferta(accion == 4);
@@ -367,35 +459,51 @@ public class MenuPrincipal {
             sistema.ofertas.cancelar(oferta(), sistema.getAhora());
             actual = null;
             System.out.println("Oferta cancelada");
+        } else if (accion == 6) {
+            int total = entero("¿Cuántos alimentos desea registrar? ", 1, Integer.MAX_VALUE);
+            if (total <= 0) throw new ReglaNegocioException("Ingrese una cantidad mayor que cero");
+            for (int i = 1; i <= total; i++) {
+                System.out.printf("Alimento %d de %d. Cada alimento conserva su propio plazo y caducidad.%n", i, total);
+                capturarOferta(false);
+            }
         } else {
             throw new ReglaNegocioException("Opción inválida");
         }
     }
 
-    private static void donantesYZonas() throws ReglaNegocioException {
-        System.out.println("1. Registrar donante | 2. Listar donantes | 3. Actualizar donante");
-        System.out.println("4. Desactivar donante | 5. Seleccionar donante de la próxima oferta");
-        System.out.println("6. Registrar zona | 7. Relacionar zonas | 8. Listar zonas | 9. Eliminar zona");
-        switch (entero("Opción: ")) {
+    private static void registrarDonante() throws ReglaNegocioException {
+        String nombre = obligatorio("Nombre del donante");
+        String ruc = leerIdentificador("RUC", 13, false);
+        String tipo = obligatorio("Tipo de establecimiento");
+        String contacto = obligatorio("Contacto");
+        System.out.println("Zonas registradas: " + String.join(", ", sistema.donantes.zonas()));
+        sistema.donantes.registrar(nombre, ruc, tipo, contacto, leer("Zona (usa una zona registrada): "));
+        sistema.seleccionarDonante(ruc);
+        System.out.println("Donante registrado y seleccionado para la próxima oferta. Ve a 4 → 1 para registrarla.");
+    }
+
+    private static void gestionarDonantes() throws ReglaNegocioException {
+        switch (entero("1. Listar donantes | 2. Actualizar | 3. Desactivar | 4. Seleccionar: ")) {
             case 1 -> {
-                sistema.donantes.registrar(leer("Nombre: "), leer("RUC: "), leer("Tipo: "),
-                        leer("Contacto: "), leer("Zona: "));
-                System.out.println("Donante registrado");
-            }
-            case 2 -> {
                 for (Donante d : sistema.donantes.listar()) {
                     System.out.printf("%s | %s | %s | %s | %s | %s%n", d.getRuc(), d.getNombre(),
                             d.getZona(), d.getTipo(), d.getContacto(), d.isActivo() ? "Activo" : "Inactivo");
                 }
             }
-            case 3 -> sistema.donantes.actualizar(leer("RUC: "), leer("Nombre: "), leer("Tipo: "),
-                    leer("Contacto: "), leer("Zona: "));
-            case 4 -> sistema.desactivarDonante(leer("RUC: "));
-            case 5 -> sistema.seleccionarDonante(leer("RUC: "));
-            case 6 -> sistema.donantes.registrarZona(leer("Nombre de la zona: "));
-            case 7 -> sistema.donantes.relacionar(leer("Primera zona: "), leer("Segunda zona: "));
-            case 8 -> System.out.println(String.join(", ", sistema.donantes.zonas()));
-            case 9 -> sistema.eliminarZona(leer("Nombre de la zona: "));
+            case 2 -> sistema.donantes.actualizar(leerIdentificador("RUC", 13, false), obligatorio("Nombre"), obligatorio("Tipo"),
+                    obligatorio("Contacto"), leer("Zona (usa una zona registrada): "));
+            case 3 -> sistema.desactivarDonante(leerIdentificador("RUC", 13, false));
+            case 4 -> sistema.seleccionarDonante(leerIdentificador("RUC", 13, false));
+            default -> throw new ReglaNegocioException("Opción inválida");
+        }
+    }
+
+    private static void gestionarZonas() throws ReglaNegocioException {
+        switch (entero("1. Registrar zona | 2. Relacionar zonas | 3. Listar zonas | 4. Eliminar zona: ")) {
+            case 1 -> sistema.donantes.registrarZona(obligatorio("Nombre de la zona"));
+            case 2 -> sistema.donantes.relacionar(leer("Primera zona: "), leer("Segunda zona: "));
+            case 3 -> System.out.println(String.join(", ", sistema.donantes.zonas()));
+            case 4 -> sistema.eliminarZona(obligatorio("Nombre de la zona"));
             default -> throw new ReglaNegocioException("Opción inválida");
         }
     }
@@ -406,9 +514,22 @@ public class MenuPrincipal {
         if(op==1) {
             List<Receptor> lista=sistema.asignaciones.ranking(o,sistema.getReceptores(),sistema.getAhora());
             if(lista.isEmpty()) { System.out.println("No hay receptores compatibles"); return; }
-            for(int i=0;i<lista.size();i++) System.out.printf("%d. %s: %.1f puntos, %.1f kg capacidad%n",i+1,lista.get(i).getNombre(),sistema.asignaciones.puntaje(o,lista.get(i),sistema.getAhora()),lista.get(i).getCapacidadRestante(sistema.getAhora()));
-            int n=entero("Receptor: "); if(n<1||n>lista.size()) throw new ReglaNegocioException("Receptor invalido");
-            actual=sistema.asignaciones.proponer(o,lista.get(n-1),numero("Cantidad en " + o.getUnidad() + ": "),sistema.getAhora()); System.out.println("Propuesta creada");
+            for (int i = 0; i < lista.size(); i++) {
+                Receptor r = lista.get(i);
+                int ahora = sistema.getAhora();
+                var puntos = sistema.asignaciones.desglose(o, r, ahora);
+                System.out.printf("%d. %s | Cupo restante %.2f de %.2f | %.1f puntos (zona %.1f, capacidad %.1f, horario %.1f, historial %.1f)%n",
+                        i + 1, r.getNombre(), sistema.asignaciones.cupoRestante(r, ahora), r.getCapacidad(),
+                        puntos.total(), puntos.zona(), puntos.capacidad(), puntos.horario(), puntos.historial());
+            }
+            int n = entero("Número del receptor (1 a " + lista.size() + "): ", 1, lista.size());
+            Receptor receptor = lista.get(n - 1);
+            int ahora = sistema.getAhora();
+            double maximo = Math.min(o.calcularDisponible(), sistema.asignaciones.cupoRestante(receptor, ahora));
+            double cantidad = numero("Cantidad en " + o.getUnidad() + " (mayor que 0, máximo " + maximo + "): ",
+                    0, maximo, false);
+            actual = sistema.asignaciones.proponer(o, receptor, cantidad, ahora);
+            System.out.println("Propuesta creada");
         } else if(op==2) { sistema.asignaciones.confirmar(o,actual(),sistema.getAhora(),sistema.parametros.getExpiracion()); System.out.println("Confirmada"); }
         else if(op==3) { List<Asignacion> lista=o.getAsignaciones(); for(int i=0;i<lista.size();i++) System.out.println((i+1)+". "+lista.get(i).getReceptor().getNombre()+" - "+lista.get(i).getEstado()); int n=entero("Numero: "); if(n<1||n>lista.size()) throw new ReglaNegocioException("Numero invalido"); actual=lista.get(n-1); }
         else if (op == 4) {
@@ -419,25 +540,35 @@ public class MenuPrincipal {
             System.out.println("Asignacion cancelada");
         } else throw new ReglaNegocioException("Opcion invalida");
     }
-    private static void logistica() throws ReglaNegocioException {
-        Oferta o=oferta(); Asignacion a=actual(); int t=sistema.getAhora(); double tol=sistema.parametros.getTolerancia();
-        switch(entero("1. Programar ahora | 2. Registrar retiro | 3. Entregar | 4. Resolver incidente | 5. Cerrar: ")) {
-            case 1: sistema.logistica.programar(o,a,t,t,
-                    sistema.responsables.verificar("1710034073", GestorResponsables.Funcion.RETIRO).cedula()); System.out.println("Retiro programado"); break;
-            case 2: sistema.logistica.retirar(o,a,numero("Cantidad recogida en " + o.getUnidad() + ": "),t); System.out.println("Retiro registrado"); break;
-            case 3: sistema.logistica.entregar(o,a,numero("Cantidad entregada: "), "",
-                    sistema.responsables.verificar("1710034081", GestorResponsables.Funcion.ENTREGA).cedula(),t,tol); System.out.printf("Merma total: %.1f%%%n",sistema.logistica.porcentajeMerma(a)); if(a.isIncidenteAbierto()) System.out.println("Incidente abierto"); break;
-            case 4: sistema.logistica.resolver(o,a,leer("Resolucion: "),t); System.out.println("Incidente resuelto"); break;
-            case 5: sistema.logistica.cerrar(o,a,t,tol); System.out.println(a.getEstado()); break;
-            default: throw new ReglaNegocioException("Opcion invalida");
+    private static void evaluarOferta() throws ReglaNegocioException {
+        listarOfertasBreve();
+        if (sistema.listarOfertas().isEmpty()) throw new ReglaNegocioException("Registre una oferta primero");
+        int numero = entero("Número de la oferta que desea evaluar (0 para volver): ");
+        if (numero == 0) return;
+        sistema.seleccionarOferta(numero);
+        actual = null;
+        Oferta seleccionada = oferta();
+        int ahora = sistema.getAhora();
+        boolean reevaluar = Oferta.EVALUADA.equals(seleccionada.getEstado()) || Oferta.RECHAZADA.equals(seleccionada.getEstado());
+        if (!reevaluar && seleccionada.fueEvaluadaApta()) {
+            throw new ReglaNegocioException("La oferta ya fue evaluada y su estado actual es " + seleccionada.getEstado());
         }
-    }
-    private static void indicadores() throws ReglaNegocioException {
-        int op=entero("1. Aprovechamiento | 2. Trazabilidad | 3. Cambiar tolerancia: ");
-        if(op==1) { double p=sistema.indicadores.aprovechamiento(oferta()); System.out.printf("Aprovechamiento: %.1f%%%n",p); if(sistema.indicadores.alerta(p)) System.out.println("ALERTA: menor a 70%"); }
-        else if(op==2) for(String linea:oferta().getHistorial()) System.out.println(linea);
-        else if(op==3) { sistema.parametros.cambiarTolerancia(numero("Nueva tolerancia (%): ")); System.out.println("Tolerancia actualizada"); }
-        else throw new ReglaNegocioException("Opcion invalida");
+        if (reevaluar) {
+            System.out.println("La oferta ya fue evaluada. Estado actual: " + seleccionada.getEstado());
+            sistema.evaluacion.verificarEvaluable(seleccionada, ahora, true);
+            if (!si("¿Desea reevaluarla?")) return;
+        }
+        sistema.evaluacion.verificarEvaluable(seleccionada, ahora, reevaluar);
+        var evaluador = sistema.responsables.verificar(leerIdentificador("Cédula del evaluador", 10, false),
+                GestorResponsables.Funcion.EVALUADOR);
+        boolean empaque = si("¿Empaque íntegro?");
+        boolean etiqueta = si("¿Etiqueta con caducidad?");
+        boolean temperatura = !sistema.evaluacion.esPerecible(seleccionada) || si("¿Temperatura adecuada?");
+        sistema.evaluacion.evaluar(seleccionada, evaluador, empaque, etiqueta, temperatura, sistema.getAhora(), reevaluar);
+        System.out.println("Estado: " + seleccionada.getEstado());
+        if (Oferta.EVALUADA.equals(seleccionada.getEstado())) {
+            System.out.println("Prioridad: " + sistema.evaluacion.prioridad(seleccionada, sistema.getAhora()));
+        }
     }
     private static void estado() throws ReglaNegocioException {
         mostrarOferta(oferta());

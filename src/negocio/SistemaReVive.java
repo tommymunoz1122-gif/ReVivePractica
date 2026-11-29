@@ -18,26 +18,18 @@ public class SistemaReVive {
     private final List<Oferta> registroOfertas = new ArrayList<>();
     private Donante donante;
     private final java.util.Map<String, String> usuarios = new java.util.LinkedHashMap<>();
-    private String usuario = "demo";
+    private String usuario = "coordinador";
     public SistemaReVive() {
-        usuarios.put("demo", "Coordinador demo");
+        usuarios.put("coordinador", "Coordinador");
         try {
-            responsables.guardar("1710034065", "Evaluador demo", GestorResponsables.Funcion.EVALUADOR, true, false);
-            responsables.guardar("1710034073", "Retiro demo", GestorResponsables.Funcion.RETIRO, true, false);
-            responsables.guardar("1710034081", "Entrega demo", GestorResponsables.Funcion.ENTREGA, true, false);
             donantes.registrarZona("Centro");
             donantes.registrarZona("Norte");
             donantes.registrarZona("Sur");
             donantes.relacionar("Centro", "Norte");
-            receptores.registrar("Comedor Centro", "Contacto demo", "Centro", 30,
-                    java.util.Set.of("Pan"), List.of(new Receptor.Franja(16 * 60, 20 * 60)));
-            receptores.registrar("Comedor Norte", "Contacto demo", "Norte", 10,
-                    java.util.Set.of("Pan"), List.of(new Receptor.Franja(16 * 60, 19 * 60)));
-            receptores.registrar("Fundacion Lacteos", "Contacto demo", "Sur", 50,
-                    java.util.Set.of("Lacteos"), List.of(new Receptor.Franja(16 * 60, 20 * 60)));
-            donante = donantes.registrar("Panaderia Demo", "1234567890001", "Panadería", "Contacto demo", "Centro");
+            donante = donantes.registrar("Panadería San Miguel", "1234567890001",
+                    "Panadería", "Contacto de ejemplo", "Centro");
         } catch (ReglaNegocioException e) {
-            throw new IllegalStateException("Datos de demostración inválidos", e);
+            throw new IllegalStateException("No se pudo cargar la configuración inicial", e);
         }
     }
     public void seleccionarDonante(String ruc) throws ReglaNegocioException {

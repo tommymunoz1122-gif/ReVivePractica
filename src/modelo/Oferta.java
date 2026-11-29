@@ -10,7 +10,7 @@ public class Oferta {
     private boolean evaluadaApta;
     private String categoria;
     private String producto;
-    private String operador = "Coordinador demo";
+    private String operador = "Coordinador";
     private String unidad = "kg";
     private double cantidad;
     private int limite;

@@ -14,7 +14,7 @@ public class PruebaFlujo {
         catch(ReglaNegocioException e) { comprobar(true,mensaje); }
     }
     public static void main(String[] args) throws Exception {
-        SistemaReVive s=new SistemaReVive(); int t=s.getAhora();
+        SistemaReVive s=DatosPrueba.crear(); int t=s.getAhora();
         debeFallar(()->s.registrar(-5,60),"Rechaza cantidad negativa");
         s.registrar(20,60); Oferta o=s.getOferta();
         comprobar(o.calcularDisponible()==20,"M1: disponibilidad inicial 20 kg");
@@ -45,7 +45,7 @@ public class PruebaFlujo {
         comprobar(s.indicadores.aprovechamiento(o)==90,"M5: aprovechamiento 90%");
         comprobar(!s.indicadores.alerta(90)&&s.indicadores.alerta(60),"M5: umbral de alerta");
         comprobar(o.getHistorial().size()>=8,"M5: historial de eventos");
-        SistemaReVive otro=new SistemaReVive(); otro.registrar(20,60); Oferta otra=otro.getOferta(); int h=otro.getAhora(); otro.evaluacion.evaluar(otra,true,true,true,h); Asignacion p=otro.asignaciones.proponer(otra,otro.getReceptores().get(0),20,h); otro.avanzar(30);
+        SistemaReVive otro=DatosPrueba.crear(); otro.registrar(20,60); Oferta otra=otro.getOferta(); int h=otro.getAhora(); otro.evaluacion.evaluar(otra,true,true,true,h); Asignacion p=otro.asignaciones.proponer(otra,otro.getReceptores().get(0),20,h); otro.avanzar(30);
         comprobar(p.getEstado().equals("Expirada") && otra.calcularDisponible()==20,"M1/M3: propuesta expira y libera saldo"); otro.avanzar(30);
         comprobar(otra.getEstado().equals(Oferta.VENCIDA),"M1: oferta vencida");
         System.out.println("TOTAL: "+total+" pruebas aprobadas");

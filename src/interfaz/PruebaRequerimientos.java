@@ -16,7 +16,7 @@ public class PruebaRequerimientos {
     private static int aprobados;
 
     public static void main(String[] args) throws ReglaNegocioException {
-        SistemaReVive sistema = new SistemaReVive();
+        SistemaReVive sistema = DatosPrueba.crear();
         int ahora = sistema.getAhora();
 
         sistema.donantes.registrarZona("Valle");
